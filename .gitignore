@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+
+# Virtual Environment
+venv/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+
+# Data
+data/
+*.pdf
+
+# Qdrant
+qdrant_storage/
+
+# Models
+*.gguf
+models/
+
+# Environment Variables
+.env
