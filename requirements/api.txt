@@ -1,0 +1,27 @@
+-r common.txt
+
+# FastAPI
+fastapi==0.116.1
+uvicorn[standard]==0.35.0
+python-multipart==0.0.20
+
+# PDF Processing
+PyMuPDF==1.26.4
+
+# Vector Database
+qdrant-client==1.15.1
+
+# Hybrid Retrieval
+rank-bm25==0.2.2
+numpy==2.3.2
+
+# Embeddings & Reranking
+sentence-transformers==5.1.0
+torch==2.8.0
+transformers==4.56.0
+
+# LLM
+ollama==0.5.3
+
+# Utilities
+tqdm==4.67.1

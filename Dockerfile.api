@@ -1,0 +1,26 @@
+# Use an official lightweight Python image
+FROM python:3.11-slim
+
+# Prevent Python from creating .pyc files
+ENV PYTHONDONTWRITEBYTECODE=1
+
+# Ensure Python output is sent directly to the terminal
+ENV PYTHONUNBUFFERED=1
+
+# Set the working directory inside the container
+WORKDIR /app
+
+# Copy only requirements first (improves Docker layer caching)
+COPY requirements/ ./requirements/
+
+RUN pip install --no-cache-dir -r requirements/api.txt
+
+# Copy the rest of the project
+COPY . .
+
+# FastAPI listens on port 8000
+EXPOSE 8000
+
+# Start the FastAPI application
+ENTRYPOINT ["uvicorn","app.api.main:app"]
+CMD ["--host", "0.0.0.0", "--port", "8000"]
