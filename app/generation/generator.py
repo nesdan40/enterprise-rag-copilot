@@ -8,8 +8,9 @@ from app.retrieval.retriever import retrieve_chunks
 
 logger = get_logger(__name__)
 
-def build_context(retrieved_chunks):
 
+def build_context(retrieved_chunks):
+    """Combine retrieved chunk text into the context passed to the prompt."""
     context = ""
 
     for chunk in retrieved_chunks:
@@ -18,7 +19,39 @@ def build_context(retrieved_chunks):
     return context
 
 
+def extract_sources(retrieved_chunks):
+    """Collect the unique source values associated with retrieved chunks."""
+    sources = []
+
+    for chunk in retrieved_chunks:
+        sources.append(chunk["source"])
+
+    return list(set(sources))
+
+
+def create_prompt(context, query):
+    """Create the existing RAG prompt from the retrieved context and query."""
+    return create_rag_prompt(context, query)
+
+
+def generate_llm_response(prompt):
+    """Generate a response using the configured Ollama model."""
+    return ollama.chat(
+        model=OLLAMA_MODEL_NAME,
+        messages=[
+            {
+                "role": "user",
+                "content": prompt
+            }
+        ],
+        options={
+            "num_predict": MAX_GENERATION_TOKENS
+        }
+    )
+
+
 def generate_response(query):
+    """Retrieve relevant chunks and generate an attributed RAG response."""
 
     # -----------------------------
     # Retrieval Timing
@@ -43,15 +76,7 @@ def generate_response(query):
             "context_length": 0
         }
 
-    # -----------------------------
-    # Source Collection
-    # -----------------------------
-    sources = []
-
-    for chunk in retrieved_chunks:
-        sources.append(chunk["source"])
-
-    unique_sources = list(set(sources))
+    sources = extract_sources(retrieved_chunks)
 
     # -----------------------------
     # Context Build Timing
@@ -83,26 +108,14 @@ def generate_response(query):
     # -----------------------------
     # Prompt Creation
     # -----------------------------
-    prompt = create_rag_prompt(context, query)
+    prompt = create_prompt(context, query)
 
     # -----------------------------
     # Generation Timing
     # -----------------------------
     generation_start = time.time()
 
-    response = ollama.chat(
-        model=OLLAMA_MODEL_NAME,
-        messages=[
-            {
-                "role": "user",
-                "content": prompt
-            }
-        ],
-        options={
-            "num_predict": MAX_GENERATION_TOKENS
-        }
-
-    )
+    response = generate_llm_response(prompt)
 
     generation_end = time.time()
 
@@ -110,7 +123,7 @@ def generate_response(query):
 
     return {
         "answer": response["message"]["content"],
-        "sources": unique_sources,
+        "sources": sources,
         "retrieval_time": retrieval_time,
         "context_time": context_time,
         "generation_time": generation_time,
