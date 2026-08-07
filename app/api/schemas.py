@@ -1,5 +1,19 @@
+from typing import Optional
+
 from pydantic import BaseModel
 
 
 class QueryRequest(BaseModel):
     query: str
+
+
+class QueryResponse(BaseModel):
+    """Response returned by the document query endpoint."""
+
+    query: str
+    answer: str
+    sources: list[str]
+    retrieval_time: Optional[float] = None
+    context_time: Optional[float] = None
+    generation_time: Optional[float] = None
+    context_length: Optional[int] = None

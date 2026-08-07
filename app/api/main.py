@@ -2,7 +2,7 @@ from fastapi import FastAPI
 
 from app.config import API_TITLE, API_VERSION
 from app.generation.generator import generate_response 
-from app.api.schemas import QueryRequest
+from app.api.schemas import QueryRequest, QueryResponse
 
 app = FastAPI(
     title=API_TITLE,
@@ -26,7 +26,7 @@ def health():
     }
     
 
-@app.post("/query")
+@app.post("/query", response_model=QueryResponse, response_model_exclude_unset=True)
 def query_documents(
     request: QueryRequest
 ):
