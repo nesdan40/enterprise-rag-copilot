@@ -2,8 +2,10 @@ import ollama
 import time
 
 from app.config import MAX_GENERATION_TOKENS, OLLAMA_MODEL_NAME
+from app.logger import get_logger
 from app.retrieval.retriever import retrieve_chunks
 
+logger = get_logger(__name__)
 
 def build_context(retrieved_chunks):
 
@@ -63,27 +65,19 @@ def generate_response(query):
 
     context_length = len(context)
 
-    print("\nRetrieved Chunks:\n")
+    logger.info("Retrieved Chunks:")
 
     for idx, chunk in enumerate(retrieved_chunks):
 
-        print(f"\nResult {idx+1}")
+        logger.info("Result %s", idx + 1)
 
-        print(
-            f"Source: "
-            f"{chunk['source']}"
-        )
+        logger.info("Source: %s", chunk["source"])
 
-        print(
-            f"Chunk Number: "
-            f"{chunk['chunk_number']}"
-        )
+        logger.info("Chunk Number: %s", chunk["chunk_number"])
 
-        print(
-            chunk["text"][:500]
-        )
+        logger.info("%s", chunk["text"][:500])
 
-        print("\n" + "-"*80)
+        logger.info("%s", "-" * 80)
 
     # -----------------------------
     # Prompt Creation
@@ -157,38 +151,23 @@ if __name__ == "__main__":
 
     total_time = total_end - total_start
 
-    print("\nGenerated Answer:\n")
+    logger.info("Generated Answer:")
 
-    print(result["answer"])
+    logger.info("%s", result["answer"])
 
-    print("\nSources Used:\n")
+    logger.info("Sources Used:")
 
     for source in result["sources"]:
-        print(f"- {source}")
+        logger.info("- %s", source)
 
-    print("\nPerformance Metrics:\n")
+    logger.info("Performance Metrics:")
 
-    print(
-        f"Retrieval Time     : "
-        f"{result['retrieval_time']:.2f}s"
-    )
+    logger.info("Retrieval Time     : %.2fs", result["retrieval_time"])
 
-    print(
-        f"Context Build Time : "
-        f"{result['context_time']:.2f}s"
-    )
+    logger.info("Context Build Time : %.2fs", result["context_time"])
 
-    print(
-        f"Generation Time    : "
-        f"{result['generation_time']:.2f}s"
-    )
+    logger.info("Generation Time    : %.2fs", result["generation_time"])
 
-    print(
-        f"Context Length     : "
-        f"{result['context_length']} characters"
-    )
+    logger.info("Context Length     : %s characters", result["context_length"])
 
-    print(
-        f"Total Time         : "
-        f"{total_time:.2f}s"
-    )
+    logger.info("Total Time         : %.2fs", total_time)

@@ -17,10 +17,12 @@ from app.config import (
     RAW_DATA_DIRECTORY,
     VECTOR_SIZE,
 )
+from app.logger import get_logger
 from app.ingestion.pdf_loader import extract_text_from_pdf
 from app.ingestion.chunker import chunk_text
 from app.retrieval.embedder import generate_embedding
 
+logger = get_logger(__name__)
 
 # -----------------------------
 # Qdrant Configuration
@@ -48,7 +50,7 @@ client.create_collection(
     )
 )
 
-print(f"Collection '{collection_name}' created.")
+logger.info("Collection '%s' created.", collection_name)
 
 
 
@@ -59,9 +61,9 @@ def ingest_pdf(pdf_path: Path):
 
     pdf_name = pdf_path.name
 
-    print(f"\n{'=' * 60}")
-    print(f"Processing: {pdf_name}")
-    print(f"{'=' * 60}")
+    logger.info("%s", "=" * 60)
+    logger.info("Processing: %s", pdf_name)
+    logger.info("%s", "=" * 60)
 
     # Extract text
     text = extract_text_from_pdf(str(pdf_path))
@@ -69,7 +71,7 @@ def ingest_pdf(pdf_path: Path):
     # Chunk text
     chunks = chunk_text(text)
 
-    print(f"Chunks Created: {len(chunks)}")
+    logger.info("Chunks Created: %s", len(chunks))
 
     points = []
     global all_chunks
@@ -102,7 +104,7 @@ def ingest_pdf(pdf_path: Path):
         points=points
     )
 
-    print(f"Stored {len(points)} vectors successfully.")
+    logger.info("Stored %s vectors successfully.", len(points))
 
     return len(points)
 
@@ -117,13 +119,13 @@ if __name__ == "__main__":
     pdf_files = list(pdf_directory.glob("*.pdf"))
 
     if not pdf_files:
-        print("No PDF files found in data/raw")
+        logger.warning("No PDF files found in data/raw")
         exit()
 
-    print("\nPDFs Found:\n")
+    logger.info("PDFs Found:")
 
     for pdf in pdf_files:
-        print(f"- {pdf.name}")
+        logger.info("- %s", pdf.name)
 
     total_vectors = 0
 
@@ -133,9 +135,9 @@ if __name__ == "__main__":
 
         total_vectors += vectors_stored
 
-    print(f"\n{'=' * 60}")
-    print("INGESTION COMPLETE")
-    print(f"{'=' * 60}")
+    logger.info("%s", "=" * 60)
+    logger.info("INGESTION COMPLETE")
+    logger.info("%s", "=" * 60)
     
     with open(
         PROCESSED_CHUNKS_PATH,
@@ -149,10 +151,7 @@ if __name__ == "__main__":
             ensure_ascii=False,
             indent=4
         )
-        print(
-            f"Total Chunks Saved: "
-            f"{len(all_chunks)}"
-        )
+        logger.info("Total Chunks Saved: %s", len(all_chunks))
 
-    print(f"PDFs Processed : {len(pdf_files)}")
-    print(f"Total Vectors  : {total_vectors}")
+    logger.info("PDFs Processed : %s", len(pdf_files))
+    logger.info("Total Vectors  : %s", total_vectors)

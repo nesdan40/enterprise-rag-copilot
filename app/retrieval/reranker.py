@@ -3,6 +3,10 @@ import time
 from sentence_transformers import CrossEncoder
 
 from app.config import RERANKER_MODEL_NAME
+from app.logger import get_logger
+
+
+logger = get_logger(__name__)
 
 reranker = CrossEncoder(
     RERANKER_MODEL_NAME
@@ -61,10 +65,10 @@ def rerank_results(query, results):
 
     end = time.time()
 
-    print(
-        f"\nReranking Time "
-        f"({len(results)} chunks): "
-        f"{end-start:.2f}s"
+    logger.info(
+        "Reranking Time (%s chunks): %.2fs",
+        len(results),
+        end - start,
     )
 
     ranked = sorted(

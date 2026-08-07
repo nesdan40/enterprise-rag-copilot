@@ -3,9 +3,11 @@ import json
 from rank_bm25 import BM25Okapi
 
 from app.config import BM25_TOP_K, PROCESSED_CHUNKS_PATH
+from app.logger import get_logger
 
 
 CHUNKS_PATH = PROCESSED_CHUNKS_PATH
+logger = get_logger(__name__)
 
 # Load chunks if the file exists and is non-empty; otherwise keep an empty list
 chunks = []
@@ -59,27 +61,16 @@ if __name__ == "__main__":
 
         for result in results[:5]:
 
-            print(
-                f"\nSource: "
-                f"{result['source']}"
-            )
+            logger.info("Source: %s", result["source"])
 
-            print(
-                f"Chunk: "
-                f"{result['chunk_number']}"
-            )
+            logger.info("Chunk: %s", result["chunk_number"])
 
-            print(
-                f"Score: "
-                f"{result['score']:.4f}"
-            )
+            logger.info("Score: %.4f", result["score"])
 
-            print("\nText Preview:\n")
+            logger.info("Text Preview:")
 
-            print(
-                result["text"][:300]
-            )
+            logger.info("%s", result["text"][:300])
 
-            print("\n" + "-" * 60)
+            logger.info("%s", "-" * 60)
     except RuntimeError as e:
-        print("Error:", e)
+        logger.error("Error: %s", e)

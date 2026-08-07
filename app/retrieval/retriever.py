@@ -1,6 +1,9 @@
 from app.config import RETRIEVAL_THRESHOLD, RETRIEVAL_TOP_K
+from app.logger import get_logger
 from app.retrieval.hybrid_retriever import get_hybrid_candidates
 from app.retrieval.reranker import rerank_results
+
+logger = get_logger(__name__)
 
 THRESHOLD = RETRIEVAL_THRESHOLD
 
@@ -30,16 +33,11 @@ def retrieve_chunks(
     # Store score for evaluation
     last_best_score = best_score
 
-    print(
-        f"\nBest Rerank Score: "
-        f"{best_score:.4f}"
-    )
+    logger.info("Best Rerank Score: %.4f", best_score)
 
     if best_score < THRESHOLD:
 
-        print(
-            "\nNo relevant chunks found."
-        )
+        logger.warning("No relevant chunks found.")
 
         return []
 
@@ -73,26 +71,15 @@ if __name__ == "__main__":
 
     results = retrieve_chunks(query)
 
-    print(
-        f"\nReturned "
-        f"{len(results)} chunks"
-    )
+    logger.info("Returned %s chunks", len(results))
 
     for idx, chunk in enumerate(
         results,
         start=1
     ):
 
-        print(
-            f"\n{idx}. "
-            f"{chunk['source']}"
-        )
+        logger.info("%s. %s", idx, chunk["source"])
 
-        print(
-            f"Chunk: "
-            f"{chunk['chunk_number']}"
-        )
+        logger.info("Chunk: %s", chunk["chunk_number"])
 
-        print(
-            chunk["text"][:300]
-        )
+        logger.info("%s", chunk["text"][:300])

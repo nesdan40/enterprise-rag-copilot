@@ -1,8 +1,10 @@
 import json
 
 from app.config import EVALUATION_QUERIES_PATH
+from app.logger import get_logger
 from app.retrieval import retriever
 
+logger = get_logger(__name__)
 
 def evaluate():
 
@@ -26,18 +28,9 @@ def evaluate():
 
     invalid_scores = []
 
-    print(
-        "\n"
-        + "=" * 70
-    )
-
-    print(
-        "RETRIEVAL EVALUATION"
-    )
-
-    print(
-        "=" * 70
-    )
+    logger.info("%s", "=" * 70)
+    logger.info("RETRIEVAL EVALUATION")
+    logger.info("%s", "=" * 70)
 
     for idx, test_case in enumerate(
         test_cases,
@@ -50,11 +43,8 @@ def evaluate():
             test_case["expected_source"]
         )
 
-        print(
-            f"\n[{idx}] Query:"
-        )
-
-        print(query)
+        logger.info("[%s] Query:", idx)
+        logger.info("%s", query)
 
         retrieved_chunks = (
             retriever.retrieve_chunks(query)
@@ -64,10 +54,7 @@ def evaluate():
             retriever.last_best_score
         )
 
-        print(
-            f"Best Score: "
-            f"{best_score:.4f}"
-        )
+        logger.info("Best Score: %.4f", best_score)
 
         # -------------------
         # Out-of-domain query
@@ -85,17 +72,11 @@ def evaluate():
 
                 rejection_correct += 1
 
-                print(
-                    "PASS "
-                    "(Correct Rejection)"
-                )
+                logger.info("PASS (Correct Rejection)")
 
             else:
 
-                print(
-                    "FAIL "
-                    "(Should Reject)"
-                )
+                logger.warning("FAIL (Should Reject)")
 
             continue
 
@@ -123,23 +104,18 @@ def evaluate():
                     chunk["source"]
                 )
 
-        print(
-            "Retrieved Sources:"
-        )
-
-        print(
-            retrieved_sources
-        )
+        logger.info("Retrieved Sources:")
+        logger.info("%s", retrieved_sources)
 
         if expected_source in retrieved_sources:
 
             correct += 1
 
-            print("PASS")
+            logger.info("PASS")
 
         else:
 
-            print("FAIL")
+            logger.warning("FAIL")
 
     # -----------------------
     # Metrics
@@ -160,57 +136,19 @@ def evaluate():
         total_rejection_queries
     ) * 100
 
-    print(
-        "\n"
-        + "=" * 70
-    )
-
-    print(
-        "FINAL RESULTS"
-    )
-
-    print(
-        "=" * 70
-    )
-
-    print(
-        f"Retrieval Accuracy: "
-        f"{retrieval_accuracy:.2f}%"
-    )
-
-    print(
-        f"Rejection Accuracy: "
-        f"{rejection_accuracy:.2f}%"
-    )
-
-    print(
-        f"Correct Retrievals: "
-        f"{correct}"
-    )
-
-    print(
-        f"Correct Rejections: "
-        f"{rejection_correct}"
-    )
-
-    print(
-        f"\nLowest Valid Score: "
-        f"{min(valid_scores):.4f}"
-    )
-
-    print(
-        f"Highest Invalid Score: "
-        f"{max(invalid_scores):.4f}"
-    )
-
-    print(
-        f"Average Valid Score: "
-        f"{sum(valid_scores)/len(valid_scores):.4f}"
-    )
-
-    print(
-        f"Average Invalid Score: "
-        f"{sum(invalid_scores)/len(invalid_scores):.4f}"
+    logger.info("%s", "=" * 70)
+    logger.info("FINAL RESULTS")
+    logger.info("%s", "=" * 70)
+    logger.info("Retrieval Accuracy: %.2f%%", retrieval_accuracy)
+    logger.info("Rejection Accuracy: %.2f%%", rejection_accuracy)
+    logger.info("Correct Retrievals: %s", correct)
+    logger.info("Correct Rejections: %s", rejection_correct)
+    logger.info("Lowest Valid Score: %.4f", min(valid_scores))
+    logger.info("Highest Invalid Score: %.4f", max(invalid_scores))
+    logger.info("Average Valid Score: %.4f", sum(valid_scores) / len(valid_scores))
+    logger.info(
+        "Average Invalid Score: %.4f",
+        sum(invalid_scores) / len(invalid_scores),
     )
 
 
