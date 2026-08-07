@@ -1,10 +1,16 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import perf_counter
 from typing import Any
 
 from fastapi import FastAPI, File, HTTPException, UploadFile, status
 
-from app.api.schemas import DocumentUploadResponse, QueryRequest, QueryResponse
+from app.api.schemas import (
+    DocumentReindexResponse,
+    DocumentUploadResponse,
+    QueryRequest,
+    QueryResponse,
+)
 from app.config import API_TITLE, API_VERSION, RAW_DATA_DIRECTORY
 
 app = FastAPI(
@@ -108,6 +114,34 @@ async def upload_documents(
             await upload.close()
 
     return DocumentUploadResponse(uploaded=len(saved_files), files=saved_files)
+
+
+@app.post("/documents/reindex", response_model=DocumentReindexResponse)
+def reindex_documents() -> DocumentReindexResponse:
+    """Synchronously rebuild the knowledge base from PDFs in ``data/raw``.
+
+    Uploading and indexing remain separate operations: this endpoint is the only
+    API path that invokes the ingestion pipeline.
+    """
+
+    # Import lazily so upload remains usable when indexing dependencies or the
+    # retrieval service are unavailable.
+    from app.retrieval.vector_store import reindex_documents as run_reindex
+
+    started_at = perf_counter()
+    try:
+        result = run_reindex(RAW_DATA_DIRECTORY)
+    except Exception as error:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Knowledge-base reindexing failed.",
+        ) from error
+
+    return DocumentReindexResponse(
+        indexed_documents=result.indexed_documents,
+        indexed_chunks=result.indexed_chunks,
+        elapsed_time=perf_counter() - started_at,
+    )
 
 
 @app.get("/")

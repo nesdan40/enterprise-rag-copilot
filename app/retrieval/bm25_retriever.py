@@ -11,19 +11,45 @@ CHUNKS_PATH = PROCESSED_CHUNKS_PATH
 logger = get_logger(__name__)
 
 # Load chunks if the file exists and is non-empty; otherwise keep an empty list
-chunks = []
-bm25 = None
+chunks: list[dict[str, Any]] = []
+bm25: BM25Okapi | None = None
 
-if CHUNKS_PATH.exists() and CHUNKS_PATH.stat().st_size > 0:
+
+def refresh_bm25_index() -> int:
+    """Reload processed chunks and rebuild the in-memory BM25 index.
+
+    Returns:
+        The number of chunks available to the refreshed index.
+    """
+
+    global chunks, bm25
+
+    chunks = []
+    bm25 = None
+
+    if not CHUNKS_PATH.exists() or CHUNKS_PATH.stat().st_size == 0:
+        return 0
+
     try:
-        with CHUNKS_PATH.open("r", encoding="utf-8") as f:
-            chunks = json.load(f)
+        with CHUNKS_PATH.open("r", encoding="utf-8") as file:
+            loaded_chunks = json.load(file)
     except json.JSONDecodeError:
-        chunks = []
+        logger.warning("Unable to load processed chunks from %s.", CHUNKS_PATH)
+        return 0
 
-if chunks:
-    tokenized_chunks = [chunk["text"].lower().split() for chunk in chunks]
-    bm25 = BM25Okapi(tokenized_chunks)
+    if not isinstance(loaded_chunks, list):
+        logger.warning("Processed chunks file %s does not contain a list.", CHUNKS_PATH)
+        return 0
+
+    chunks = loaded_chunks
+    if chunks:
+        tokenized_chunks = [chunk["text"].lower().split() for chunk in chunks]
+        bm25 = BM25Okapi(tokenized_chunks)
+
+    return len(chunks)
+
+
+refresh_bm25_index()
 
 def bm25_search(query: str, top_k: int = BM25_TOP_K) -> list[dict[str, Any]]:
     """Return the highest-scoring BM25 matches for a query.

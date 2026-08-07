@@ -1,6 +1,7 @@
 from pathlib import Path
 import uuid
 import json
+from dataclasses import dataclass
 
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
@@ -20,7 +21,7 @@ from app.config import (
 from app.logger import get_logger
 from app.ingestion.pdf_loader import extract_text_from_pdf
 from app.ingestion.chunker import chunk_text
-from app.retrieval.embedder import generate_embedding
+from app.retrieval.bm25_retriever import refresh_bm25_index
 
 logger = get_logger(__name__)
 
@@ -34,7 +35,15 @@ client = QdrantClient(
 
 collection_name = QDRANT_COLLECTION_NAME
 
-all_chunks = []
+all_chunks: list[dict[str, object]] = []
+
+
+@dataclass(frozen=True)
+class ReindexResult:
+    """Summary of a completed knowledge-base rebuild."""
+
+    indexed_documents: int
+    indexed_chunks: int
 
 def reset_collection() -> None:
     """Reset the collection before an explicit full ingestion run."""
@@ -65,6 +74,11 @@ def ingest_pdf(pdf_path: Path) -> int:
     Returns:
         The number of vector points stored for the PDF.
     """
+
+    # Loading the embedding model is intentionally deferred until an indexing
+    # request. This keeps API startup and document uploads independent of the
+    # embedding runtime.
+    from app.retrieval.embedder import generate_embedding
 
     pdf_name = pdf_path.name
 
@@ -106,61 +120,59 @@ def ingest_pdf(pdf_path: Path) -> int:
     })
 
     # Store vectors
-    client.upsert(
-        collection_name=collection_name,
-        points=points
-    )
+    if points:
+        client.upsert(
+            collection_name=collection_name,
+            points=points
+        )
 
     logger.info("Stored %s vectors successfully.", len(points))
 
     return len(points)
 
 
+def reindex_documents(pdf_directory: Path = RAW_DATA_DIRECTORY) -> ReindexResult:
+    """Rebuild vector and BM25 indexes from every PDF in a raw-data directory.
+
+    This is the reusable form of the existing ingestion workflow. It replaces the
+    Qdrant collection, regenerates persisted chunks, and refreshes the in-memory
+    BM25 index before returning.
+    """
+
+    global all_chunks
+
+    pdf_files = sorted(
+        (
+            path for path in pdf_directory.iterdir()
+            if path.is_file() and path.suffix.lower() == ".pdf"
+        ),
+        key=lambda path: path.name.lower(),
+    ) if pdf_directory.exists() else []
+
+    all_chunks = []
+    reset_collection()
+
+    total_vectors = 0
+    for pdf_path in pdf_files:
+        total_vectors += ingest_pdf(pdf_path)
+
+    PROCESSED_CHUNKS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with PROCESSED_CHUNKS_PATH.open("w", encoding="utf-8") as file:
+        json.dump(all_chunks, file, ensure_ascii=False, indent=4)
+
+    refresh_bm25_index()
+
+    logger.info("PDFs Processed: %s", len(pdf_files))
+    logger.info("Total Vectors: %s", total_vectors)
+
+    return ReindexResult(
+        indexed_documents=len(pdf_files),
+        indexed_chunks=total_vectors,
+    )
+
+
 # -----------------------------
 # Main Execution
 # -----------------------------
 if __name__ == "__main__":
-
-    pdf_directory = RAW_DATA_DIRECTORY
-
-    reset_collection()
-
-    pdf_files = list(pdf_directory.glob("*.pdf"))
-
-    if not pdf_files:
-        logger.warning("No PDF files found in data/raw")
-        exit()
-
-    logger.info("PDFs Found:")
-
-    for pdf in pdf_files:
-        logger.info("- %s", pdf.name)
-
-    total_vectors = 0
-
-    for pdf_path in pdf_files:
-
-        vectors_stored = ingest_pdf(pdf_path)
-
-        total_vectors += vectors_stored
-
-    logger.info("%s", "=" * 60)
-    logger.info("INGESTION COMPLETE")
-    logger.info("%s", "=" * 60)
-    
-    with open(
-        PROCESSED_CHUNKS_PATH,
-        "w",
-        encoding="utf-8"
-    ) as f:
-
-        json.dump(
-            all_chunks,
-            f,
-            ensure_ascii=False,
-            indent=4
-        )
-        logger.info("Total Chunks Saved: %s", len(all_chunks))
-
-    logger.info("PDFs Processed : %s", len(pdf_files))
-    logger.info("Total Vectors  : %s", total_vectors)
+    reindex_documents()

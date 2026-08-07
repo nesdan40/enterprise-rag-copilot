@@ -26,3 +26,11 @@ class DocumentUploadResponse(BaseModel):
 
     uploaded: int
     files: list[str]
+
+
+class DocumentReindexResponse(BaseModel):
+    """Response returned after the complete knowledge-base rebuild."""
+
+    indexed_documents: int
+    indexed_chunks: int
+    elapsed_time: float
