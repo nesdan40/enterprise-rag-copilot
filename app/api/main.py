@@ -63,5 +63,9 @@ def query_documents(
     return {
         "query": request.query,
         "answer": result["answer"],
-        "sources": result["sources"]
+        "sources": result["sources"],
+        "retrieval_time": result["retrieval_time"],
+        "context_time": result["context_time"],
+        "generation_time": result["generation_time"],
+        "context_length": result["context_length"],
     }
