@@ -22,7 +22,8 @@ client = QdrantClient(
 collection_name = QDRANT_COLLECTION_NAME
 
 
-def test_query(query):
+def test_query(query: str) -> None:
+    """Log vector, reranked, and final retrieval results for a query."""
 
     logger.info("Query: %s", query)
 

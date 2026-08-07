@@ -13,8 +13,6 @@ from app.config import (
 from app.retrieval.embedder import generate_embedding
 from app.retrieval.bm25_retriever import bm25_search
 
-from app.retrieval.reranker import rerank_results
-
 # -----------------------------
 # Qdrant Configuration
 # -----------------------------
@@ -119,7 +117,7 @@ def reciprocal_rank_fusion(
     # -------------------------
     ranked_chunks = sorted(
         fused_scores.items(),
-        key=lambda x: x[1],
+        key=lambda item: item[1],
         reverse=True
     )
 

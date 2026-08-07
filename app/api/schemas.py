@@ -4,6 +4,8 @@ from pydantic import BaseModel
 
 
 class QueryRequest(BaseModel):
+    """Request accepted by the document query endpoint."""
+
     query: str
 
 

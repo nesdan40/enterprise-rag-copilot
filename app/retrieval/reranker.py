@@ -30,7 +30,7 @@ def rerank_results(
 
     pairs = []
 
-    for result, fusion_score in results:
+    for result, _ in results:
 
         # Qdrant result
         if hasattr(result, "payload"):
@@ -71,7 +71,7 @@ def rerank_results(
             [r for r, _ in results],
             scores
         ),
-        key=lambda x: x[1],
+        key=lambda item: item[1],
         reverse=True
     )
 

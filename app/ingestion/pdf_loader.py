@@ -10,14 +10,8 @@ def extract_text_from_pdf(pdf_path: str) -> str:
     Returns:
         The concatenated text extracted from the PDF pages.
     """
-    doc = fitz.open(pdf_path)
-
-    text = ""
-
-    for page in doc:
-        text += page.get_text()
-
-    return text
+    with fitz.open(pdf_path) as document:
+        return "".join(page.get_text() for page in document)
 
 
 # if __name__ == "__main__":
