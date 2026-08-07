@@ -23,3 +23,10 @@ models/
 
 # Environment Variables
 .env
+
+# Streamlit
+.streamlit/
+
+# Logs
+logs/
+*.pyc

@@ -1,0 +1,85 @@
+# ==========================
+# Git
+# ==========================
+.git
+.gitignore
+.gitattributes
+
+# ==========================
+# Python
+# ==========================
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ==========================
+# Virtual Environments
+# ==========================
+venv/
+.venv/
+env/
+ENV/
+
+# ==========================
+# IDEs
+# ==========================
+.vscode/
+.idea/
+
+# ==========================
+# Environment Files
+# ==========================
+.env
+
+# ==========================
+# Streamlit Cache
+# ==========================
+.streamlit/
+
+# ==========================
+# Logs
+# ==========================
+*.log
+
+# ==========================
+# OS Files
+# ==========================
+.DS_Store
+Thumbs.db
+
+# ==========================
+# Build Artifacts
+# ==========================
+build/
+dist/
+*.egg-info/
+
+# ==========================
+# Local Qdrant Storage
+# ==========================
+qdrant_storage/
+
+# ==========================
+# Processed Data (Regenerated)
+# ==========================
+data/processed/
+
+# ==========================
+# Evaluation Outputs (Optional)
+# ==========================
+data/evaluation/results/
+
+# ==========================
+# Documentation Artifacts
+# ==========================
+*.pdf
+*.pptx
+
+# ==========================
+# Docker
+# ==========================
+Dockerfile*
+docker-compose.override.yml
