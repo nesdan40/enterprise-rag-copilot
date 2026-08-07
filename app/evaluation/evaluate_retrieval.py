@@ -62,7 +62,10 @@ def evaluate() -> None:
             retriever.last_best_score
         )
 
-        logger.info("Best Score: %.4f", best_score)
+        if best_score is None:
+            logger.info("Best Score: N/A")
+        else:
+            logger.info("Best Score: %.4f", best_score)
 
         # -------------------
         # Out-of-domain query
@@ -72,9 +75,8 @@ def evaluate() -> None:
 
             total_rejection_queries += 1
 
-            invalid_scores.append(
-                best_score
-            )
+            if best_score is not None:
+                invalid_scores.append(best_score)
 
             if len(retrieved_chunks) == 0:
 
@@ -92,9 +94,8 @@ def evaluate() -> None:
         # In-domain query
         # -------------------
 
-        valid_scores.append(
-            best_score
-        )
+        if best_score is not None:
+            valid_scores.append(best_score)
 
         retrieved_sources = set()
 
@@ -135,28 +136,53 @@ def evaluate() -> None:
     )
 
     retrieval_accuracy = (
-        correct /
-        total_retrieval_queries
-    ) * 100
+        (correct / total_retrieval_queries) * 100
+        if total_retrieval_queries
+        else None
+    )
 
     rejection_accuracy = (
-        rejection_correct /
-        total_rejection_queries
-    ) * 100
+        (rejection_correct / total_rejection_queries) * 100
+        if total_rejection_queries
+        else None
+    )
 
     logger.info("%s", "=" * 70)
     logger.info("FINAL RESULTS")
     logger.info("%s", "=" * 70)
-    logger.info("Retrieval Accuracy: %.2f%%", retrieval_accuracy)
-    logger.info("Rejection Accuracy: %.2f%%", rejection_accuracy)
+    logger.info(
+        "Retrieval Accuracy: %s",
+        f"{retrieval_accuracy:.2f}%"
+        if retrieval_accuracy is not None
+        else "N/A",
+    )
+    logger.info(
+        "Rejection Accuracy: %s",
+        f"{rejection_accuracy:.2f}%"
+        if rejection_accuracy is not None
+        else "N/A",
+    )
     logger.info("Correct Retrievals: %s", correct)
     logger.info("Correct Rejections: %s", rejection_correct)
-    logger.info("Lowest Valid Score: %.4f", min(valid_scores))
-    logger.info("Highest Invalid Score: %.4f", max(invalid_scores))
-    logger.info("Average Valid Score: %.4f", sum(valid_scores) / len(valid_scores))
     logger.info(
-        "Average Invalid Score: %.4f",
-        sum(invalid_scores) / len(invalid_scores),
+        "Lowest Valid Score: %s",
+        f"{min(valid_scores):.4f}" if valid_scores else "N/A",
+    )
+    logger.info(
+        "Highest Invalid Score: %s",
+        f"{max(invalid_scores):.4f}" if invalid_scores else "N/A",
+    )
+    logger.info(
+        "Average Valid Score: %s",
+        f"{sum(valid_scores) / len(valid_scores):.4f}"
+        if valid_scores
+        else "N/A",
+    )
+    logger.info(
+        "Average Invalid Score: %s",
+        f"{sum(invalid_scores) / len(invalid_scores):.4f}"
+        if invalid_scores
+        else "N/A",
     )
 
 

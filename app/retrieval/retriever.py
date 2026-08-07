@@ -38,6 +38,11 @@ def retrieve_chunks(
         hybrid_results
     )
 
+    if not reranked:
+        last_best_score = None
+        logger.warning("No retrieval candidates found.")
+        return []
+
     best_score = reranked[0][1]
 
     # Store score for evaluation

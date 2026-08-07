@@ -36,21 +36,20 @@ collection_name = QDRANT_COLLECTION_NAME
 
 all_chunks = []
 
-# -----------------------------
-# Create Collection If Needed
-# -----------------------------
-if  client.collection_exists(collection_name):
-    client.delete_collection(collection_name)
+def reset_collection() -> None:
+    """Reset the collection before an explicit full ingestion run."""
+    if client.collection_exists(collection_name):
+        client.delete_collection(collection_name)
 
-client.create_collection(
-    collection_name=collection_name,
-    vectors_config=VectorParams(
-        size=VECTOR_SIZE,
-        distance=Distance.COSINE
+    client.create_collection(
+        collection_name=collection_name,
+        vectors_config=VectorParams(
+            size=VECTOR_SIZE,
+            distance=Distance.COSINE
+        )
     )
-)
 
-logger.info("Collection '%s' created.", collection_name)
+    logger.info("Collection '%s' created.", collection_name)
 
 
 
@@ -123,6 +122,8 @@ def ingest_pdf(pdf_path: Path) -> int:
 if __name__ == "__main__":
 
     pdf_directory = RAW_DATA_DIRECTORY
+
+    reset_collection()
 
     pdf_files = list(pdf_directory.glob("*.pdf"))
 
