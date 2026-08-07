@@ -1,0 +1,191 @@
+from collections import defaultdict
+
+from qdrant_client import QdrantClient
+
+from app.retrieval.embedder import generate_embedding
+from app.retrieval.bm25_retriever import bm25_search
+
+from app.retrieval.reranker import rerank_results
+
+# -----------------------------
+# Qdrant Configuration
+# -----------------------------
+client = QdrantClient(
+    host="localhost",
+    port=6333
+)
+
+collection_name = "document_chunks"
+
+
+# -----------------------------
+# Vector Search
+# -----------------------------
+def vector_search(query, top_k=10):
+
+    query_embedding = generate_embedding(query)
+
+    results = client.query_points(
+        collection_name=collection_name,
+        query=query_embedding.tolist(),
+        limit=top_k
+    ).points
+
+    return results
+
+
+# -----------------------------
+# Reciprocal Rank Fusion (RRF)
+# -----------------------------
+def reciprocal_rank_fusion(
+    vector_results,
+    bm25_results,
+    k=60
+):
+
+    fused_scores = defaultdict(float)
+
+    chunk_lookup = {}
+
+    # -------------------------
+    # Vector Results
+    # -------------------------
+    for rank, result in enumerate(
+        vector_results,
+        start=1
+    ):
+
+        chunk_id = (
+            result.payload["source"],
+            result.payload["chunk_number"]
+        )
+
+        fused_scores[chunk_id] += (
+            1 / (k + rank)
+        )
+
+        chunk_lookup[chunk_id] = result
+
+    # -------------------------
+    # BM25 Results
+    # -------------------------
+    for rank, result in enumerate(
+        bm25_results,
+        start=1
+    ):
+
+        chunk_id = (
+            result["source"],
+            result["chunk_number"]
+        )
+
+        fused_scores[chunk_id] += (
+            1 / (k + rank)
+        )
+
+        # Preserve Qdrant result if already present
+        if chunk_id not in chunk_lookup:
+            chunk_lookup[chunk_id] = result
+
+    # -------------------------
+    # Sort by Fusion Score
+    # -------------------------
+    ranked_chunks = sorted(
+        fused_scores.items(),
+        key=lambda x: x[1],
+        reverse=True
+    )
+
+    fused_results = []
+
+    for chunk_id, score in ranked_chunks:
+
+        fused_results.append(
+            (
+                chunk_lookup[chunk_id],
+                score
+            )
+        )
+
+    return fused_results
+
+
+# -----------------------------
+# Hybrid Search
+# -----------------------------
+def get_hybrid_candidates(query):
+
+    vector_results = vector_search(query)
+
+    bm25_results = bm25_search(query)
+
+    fused_results = reciprocal_rank_fusion(
+        vector_results,
+        bm25_results
+    )
+
+    return fused_results
+
+def hybrid_search(query):
+    return get_hybrid_candidates(query)
+
+# -----------------------------
+# Testing Block
+# -----------------------------
+# if __name__ == "__main__":
+
+#     query = "Capital of France?"
+
+#     hybrid_results = hybrid_search(query)
+
+#     reranked = rerank_results(
+#         query,
+#         hybrid_results
+#     )
+
+#     print("\nReranked Results:\n")
+
+#     for idx, (result, score) in enumerate(
+#         reranked[:5],
+#         start=1
+#     ):
+
+#         if hasattr(result, "payload"):
+
+#             source = result.payload["source"]
+
+#             chunk_number = (
+#                 result.payload["chunk_number"]
+#             )
+
+#             text = result.payload["text"]
+
+#         else:
+
+#             source = result["source"]
+
+#             chunk_number = (
+#                 result["chunk_number"]
+#             )
+
+#             text = result["text"]
+
+#         print(
+#             f"\n{idx}. {source}"
+#         )
+
+#         print(
+#             f"Chunk Number: "
+#             f"{chunk_number}"
+#         )
+
+#         print(
+#             f"Rerank Score: "
+#             f"{score:.4f}"
+#         )
+
+#         print("\nPreview:\n")
+
+#         print(text[:300])
+
+#     print("\n" + "-" * 80)

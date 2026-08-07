@@ -1,79 +1,97 @@
-from qdrant_client import QdrantClient
+from app.retrieval.hybrid_retriever import get_hybrid_candidates
 from app.retrieval.reranker import rerank_results
-from app.retrieval.embedder import generate_embedding
+
+THRESHOLD = 0.0
+
+# Global variable for evaluation/debugging
+last_best_score = None
 
 
-# Connect to Qdrant
-client = QdrantClient(
-    host="localhost",
-    port=6333
-)
+def retrieve_chunks(
+    query,
+    top_k=3
+):
+    global last_best_score
 
-collection_name = "document_chunks"
+    # Hybrid Retrieval
+    hybrid_results = (
+        get_hybrid_candidates(query)
+    )
 
+    # Cross Encoder
+    reranked = rerank_results(
+        query,
+        hybrid_results
+    )
 
-def retrieve_chunks(query):
+    best_score = reranked[0][1]
 
-    # Convert query into embedding
-    query_embedding = generate_embedding(query)
+    # Store score for evaluation
+    last_best_score = best_score
 
-    # Search Qdrant
-    results = client.query_points(
-        collection_name=collection_name,
-        query=query_embedding.tolist(),
-        limit=10
-    ).points
+    print(
+        f"\nBest Rerank Score: "
+        f"{best_score:.4f}"
+    )
 
-    return results    
+    if best_score < THRESHOLD:
+
+        print(
+            "\nNo relevant chunks found."
+        )
+
+        return []
+
+    return [
+    {
+        "text": (
+            result.payload["text"]
+            if hasattr(result, "payload")
+            else result["text"]
+        ),
+        "source": (
+            result.payload["source"]
+            if hasattr(result, "payload")
+            else result["source"]
+        ),
+        "chunk_number": (
+            result.payload["chunk_number"]
+            if hasattr(result, "payload")
+            else result["chunk_number"]
+        )
+    }
+    for result, score in reranked[:top_k]
+]
+
 
 if __name__ == "__main__":
 
-    query = "What are the objectives of HCAI?"
-
-    retrieved_results = retrieve_chunks(query)
-
-    print("\nOriginal Ranking:\n")
-
-    for idx, result in enumerate(retrieved_results):
-
-        print(
-            f"{idx+1}. "
-            f"Chunk {result.payload['chunk_number']}"
-        )
-
-        print(
-            f"Vector Score: "
-            f"{result.score:.4f}"
-        )
-
-    reranked = rerank_results(
-        query,
-        retrieved_results
+    query = (
+        "What are the objectives of HCAI?"
     )
 
-    print("\nReranked Results:\n")
+    results = retrieve_chunks(query)
 
-    for idx, (result, score) in enumerate(reranked[:5]):
+    print(
+        f"\nReturned "
+        f"{len(results)} chunks"
+    )
+
+    for idx, chunk in enumerate(
+        results,
+        start=1
+    ):
 
         print(
-            f"{idx+1}. "
-            f"Chunk {result.payload['chunk_number']}"
+            f"\n{idx}. "
+            f"{chunk['source']}"
         )
 
         print(
-            f"Rerank Score: "
-            f"{score:.4f}"
+            f"Chunk: "
+            f"{chunk['chunk_number']}"
         )
-    retrieved_results = retrieve_chunks(query)
 
-    print("\nRetrieved Chunks:\n")
-
-    for idx, result in enumerate(retrieved_results):
-        print(f"\nResult {idx+1}")
-        print(f"Source: {result.payload['source']}")
-        print(f"Chunk Number: {result.payload['chunk_number']}")
-        print(f"Score: {result.score:.4f}")
-        print("\nRetrieved Text:\n")
-        print(result.payload["text"][:700])
-        print("\n" + "-" * 80)
-    print(f"Total Results Retrieved: {len(retrieved_results)}")
+        print(
+            chunk["text"][:300]
+        )

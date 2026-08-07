@@ -9,7 +9,7 @@ def build_context(retrieved_chunks):
     context = ""
 
     for chunk in retrieved_chunks:
-        context += chunk.payload["text"] + "\n\n"
+        context += chunk["text"] + "\n\n"
 
     return context
 
@@ -26,6 +26,18 @@ def generate_response(query):
     retrieval_end = time.time()
 
     retrieval_time = retrieval_end - retrieval_start
+    
+    if not retrieved_chunks:
+
+        return {
+            "answer":
+            "I could not find the answer in the provided documents.",
+            "sources": [],
+            "retrieval_time": retrieval_time,
+            "context_time": 0,
+            "generation_time": 0,
+            "context_length": 0
+        }
 
     # -----------------------------
     # Source Collection
@@ -33,7 +45,7 @@ def generate_response(query):
     sources = []
 
     for chunk in retrieved_chunks:
-        sources.append(chunk.payload["source"])
+        sources.append(chunk["source"])
 
     unique_sources = list(set(sources))
 
@@ -58,21 +70,16 @@ def generate_response(query):
 
         print(
             f"Source: "
-            f"{chunk.payload['source']}"
+            f"{chunk['source']}"
         )
 
         print(
             f"Chunk Number: "
-            f"{chunk.payload['chunk_number']}"
+            f"{chunk['chunk_number']}"
         )
 
         print(
-            f"Score: "
-            f"{chunk.score:.4f}"
-        )
-
-        print(
-            chunk.payload["text"][:500]
+            chunk["text"][:500]
         )
 
         print("\n" + "-"*80)
@@ -81,25 +88,28 @@ def generate_response(query):
     # Prompt Creation
     # -----------------------------
     prompt = f"""
-You are a helpful AI assistant.
+    You are a document question-answering assistant.
 
-Answer the question using ONLY the provided context.
+    Answer ONLY using information found in the provided context.
 
-Keep the answer under 120 words.
+    Do NOT use external knowledge.
 
-Do not add information that is not present in the context.
+    Do NOT make assumptions.
 
-If the answer is not present in the context, say:
-"I could not find the answer in the provided documents."
+    Keep the answer concise.
 
-Context:
-{context}
+    If the answer is not explicitly present in the context, reply exactly:
 
-Question:
-{query}
+    "I could not find the answer in the provided documents."
 
-Answer:
-"""
+    Context:
+    {context}
+
+    Question:
+    {query}
+
+    Answer:
+    """
 
     # -----------------------------
     # Generation Timing
@@ -136,7 +146,7 @@ Answer:
 
 if __name__ == "__main__":
 
-    query = "What are the objectives of HCAI?"
+    query = "Explain the two dimensional HCAI framework."
 
     total_start = time.time()
 

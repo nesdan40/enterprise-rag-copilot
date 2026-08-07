@@ -1,5 +1,6 @@
 from pathlib import Path
 import uuid
+import json
 
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
@@ -23,24 +24,24 @@ client = QdrantClient(
 
 collection_name = "document_chunks"
 
+all_chunks = []
 
 # -----------------------------
 # Create Collection If Needed
 # -----------------------------
-if not client.collection_exists(collection_name):
+if  client.collection_exists(collection_name):
+    client.delete_collection(collection_name)
 
-    client.create_collection(
-        collection_name=collection_name,
-        vectors_config=VectorParams(
-            size=384,
-            distance=Distance.COSINE
-        )
+client.create_collection(
+    collection_name=collection_name,
+    vectors_config=VectorParams(
+        size=384,
+        distance=Distance.COSINE
     )
+)
 
-    print(f"Collection '{collection_name}' created.")
+print(f"Collection '{collection_name}' created.")
 
-else:
-    print(f"Collection '{collection_name}' already exists.")
 
 
 # -----------------------------
@@ -63,7 +64,8 @@ def ingest_pdf(pdf_path: Path):
     print(f"Chunks Created: {len(chunks)}")
 
     points = []
-
+    global all_chunks
+    
     for idx, chunk in enumerate(chunks):
 
         embedding = generate_embedding(chunk)
@@ -79,6 +81,12 @@ def ingest_pdf(pdf_path: Path):
         )
 
         points.append(point)
+        
+        all_chunks.append({
+        "text": chunk,
+        "source": pdf_name,
+        "chunk_number": idx
+    })
 
     # Store vectors
     client.upsert(
@@ -120,6 +128,23 @@ if __name__ == "__main__":
     print(f"\n{'=' * 60}")
     print("INGESTION COMPLETE")
     print(f"{'=' * 60}")
+    
+    with open(
+        "data/processed/chunks.json",
+        "w",
+        encoding="utf-8"
+    ) as f:
+
+        json.dump(
+            all_chunks,
+            f,
+            ensure_ascii=False,
+            indent=4
+        )
+        print(
+            f"Total Chunks Saved: "
+            f"{len(all_chunks)}"
+        )
 
     print(f"PDFs Processed : {len(pdf_files)}")
     print(f"Total Vectors  : {total_vectors}")
