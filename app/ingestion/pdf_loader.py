@@ -1,6 +1,15 @@
 import fitz
 
-def extract_text_from_pdf(pdf_path):
+
+def extract_text_from_pdf(pdf_path: str) -> str:
+    """Extract and concatenate text from every page in a PDF file.
+
+    Args:
+        pdf_path: Path to the PDF file to read.
+
+    Returns:
+        The concatenated text extracted from the PDF pages.
+    """
     doc = fitz.open(pdf_path)
 
     text = ""

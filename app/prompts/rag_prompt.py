@@ -1,4 +1,13 @@
-def create_rag_prompt(context, query):
+def create_rag_prompt(context: str, query: str) -> str:
+    """Build the RAG instruction prompt for a context-grounded question.
+
+    Args:
+        context: Retrieved document text supplied to the model.
+        query: User question to answer from the context.
+
+    Returns:
+        A formatted prompt containing the instructions, context, and query.
+    """
     return f"""
     You are a document question-answering assistant.
 

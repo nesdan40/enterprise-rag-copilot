@@ -1,4 +1,5 @@
 from collections import defaultdict
+from typing import Any, Sequence
 
 from qdrant_client import QdrantClient
 
@@ -28,7 +29,16 @@ collection_name = QDRANT_COLLECTION_NAME
 # -----------------------------
 # Vector Search
 # -----------------------------
-def vector_search(query, top_k=VECTOR_SEARCH_TOP_K):
+def vector_search(query: str, top_k: int = VECTOR_SEARCH_TOP_K) -> list[Any]:
+    """Return the highest-scoring vector-search matches for a query.
+
+    Args:
+        query: Search text to encode and submit to Qdrant.
+        top_k: Maximum number of vector matches to return.
+
+    Returns:
+        Qdrant point results ordered by vector similarity.
+    """
 
     query_embedding = generate_embedding(query)
 
@@ -45,10 +55,20 @@ def vector_search(query, top_k=VECTOR_SEARCH_TOP_K):
 # Reciprocal Rank Fusion (RRF)
 # -----------------------------
 def reciprocal_rank_fusion(
-    vector_results,
-    bm25_results,
-    k=RRF_K
-):
+    vector_results: Sequence[Any],
+    bm25_results: Sequence[dict[str, Any]],
+    k: int = RRF_K,
+) -> list[tuple[Any, float]]:
+    """Combine vector and BM25 rankings using reciprocal rank fusion.
+
+    Args:
+        vector_results: Vector-search results ordered by similarity.
+        bm25_results: BM25 result dictionaries ordered by relevance.
+        k: Rank offset used in the reciprocal rank calculation.
+
+    Returns:
+        Result and fused-score pairs ordered by descending fused score.
+    """
 
     fused_scores = defaultdict(float)
 
@@ -120,7 +140,15 @@ def reciprocal_rank_fusion(
 # -----------------------------
 # Hybrid Search
 # -----------------------------
-def get_hybrid_candidates(query):
+def get_hybrid_candidates(query: str) -> list[tuple[Any, float]]:
+    """Retrieve and fuse vector and BM25 candidates for a query.
+
+    Args:
+        query: Search text used for both retrieval strategies.
+
+    Returns:
+        Candidate and fused-score pairs ordered by descending fused score.
+    """
 
     vector_results = vector_search(query)
 
@@ -133,7 +161,15 @@ def get_hybrid_candidates(query):
 
     return fused_results
 
-def hybrid_search(query):
+def hybrid_search(query: str) -> list[tuple[Any, float]]:
+    """Return hybrid retrieval candidates for a query.
+
+    Args:
+        query: Search text used for hybrid retrieval.
+
+    Returns:
+        Candidate and fused-score pairs ordered by descending fused score.
+    """
     return get_hybrid_candidates(query)
 
 # -----------------------------

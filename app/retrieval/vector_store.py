@@ -57,7 +57,15 @@ logger.info("Collection '%s' created.", collection_name)
 # -----------------------------
 # PDF Ingestion Function
 # -----------------------------
-def ingest_pdf(pdf_path: Path):
+def ingest_pdf(pdf_path: Path) -> int:
+    """Embed, store, and record all qualifying text chunks from a PDF.
+
+    Args:
+        pdf_path: Path to the PDF file to ingest.
+
+    Returns:
+        The number of vector points stored for the PDF.
+    """
 
     pdf_name = pdf_path.name
 

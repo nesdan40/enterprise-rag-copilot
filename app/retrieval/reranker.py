@@ -1,4 +1,5 @@
 import time
+from typing import Any, Sequence
 
 from sentence_transformers import CrossEncoder
 
@@ -13,24 +14,18 @@ reranker = CrossEncoder(
 )
 
 
-def rerank_results(query, results):
-    """
-    Rerank hybrid retrieval results.
+def rerank_results(
+    query: str,
+    results: Sequence[tuple[Any, float]],
+) -> list[tuple[Any, Any]]:
+    """Rerank hybrid retrieval results with the configured cross-encoder.
 
     Args:
-        query (str)
-
-        results (list):
-            [
-                (result, fusion_score),
-                ...
-            ]
+        query: Text used to evaluate each candidate result.
+        results: Candidate and fusion-score pairs to rerank.
 
     Returns:
-        [
-            (result, rerank_score),
-            ...
-        ]
+        Candidate and rerank-score pairs ordered by descending rerank score.
     """
 
     pairs = []

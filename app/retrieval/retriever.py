@@ -1,4 +1,5 @@
 from app.config import RETRIEVAL_THRESHOLD, RETRIEVAL_TOP_K
+from typing import Any
 from app.logger import get_logger
 from app.retrieval.hybrid_retriever import get_hybrid_candidates
 from app.retrieval.reranker import rerank_results
@@ -12,9 +13,18 @@ last_best_score = None
 
 
 def retrieve_chunks(
-    query,
-    top_k=RETRIEVAL_TOP_K
-):
+    query: str,
+    top_k: int = RETRIEVAL_TOP_K,
+) -> list[dict[str, Any]]:
+    """Retrieve reranked document chunks that meet the relevance threshold.
+
+    Args:
+        query: Search text used to retrieve and rerank document chunks.
+        top_k: Maximum number of qualifying chunks to return.
+
+    Returns:
+        Retrieved chunk dictionaries, or an empty list when no result qualifies.
+    """
     global last_best_score
 
     # Hybrid Retrieval

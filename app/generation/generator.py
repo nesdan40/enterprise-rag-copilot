@@ -1,5 +1,6 @@
 import ollama
 import time
+from typing import Any, Sequence
 
 from app.config import MAX_GENERATION_TOKENS, OLLAMA_MODEL_NAME
 from app.logger import get_logger
@@ -9,8 +10,15 @@ from app.retrieval.retriever import retrieve_chunks
 logger = get_logger(__name__)
 
 
-def build_context(retrieved_chunks):
-    """Combine retrieved chunk text into the context passed to the prompt."""
+def build_context(retrieved_chunks: Sequence[dict[str, Any]]) -> str:
+    """Combine retrieved chunk text into prompt context.
+
+    Args:
+        retrieved_chunks: Chunks containing text to include in the context.
+
+    Returns:
+        The retrieved text joined with blank-line separators.
+    """
     context = ""
 
     for chunk in retrieved_chunks:
@@ -19,8 +27,15 @@ def build_context(retrieved_chunks):
     return context
 
 
-def extract_sources(retrieved_chunks):
-    """Collect the unique source values associated with retrieved chunks."""
+def extract_sources(retrieved_chunks: Sequence[dict[str, Any]]) -> list[str]:
+    """Collect unique source names from retrieved chunks.
+
+    Args:
+        retrieved_chunks: Chunks containing source values.
+
+    Returns:
+        Source names with duplicates removed.
+    """
     sources = []
 
     for chunk in retrieved_chunks:
@@ -29,13 +44,28 @@ def extract_sources(retrieved_chunks):
     return list(set(sources))
 
 
-def create_prompt(context, query):
-    """Create the existing RAG prompt from the retrieved context and query."""
+def create_prompt(context: str, query: str) -> str:
+    """Create the RAG prompt from retrieved context and a query.
+
+    Args:
+        context: Retrieved text supplied to the prompt.
+        query: User question to include in the prompt.
+
+    Returns:
+        The formatted RAG prompt.
+    """
     return create_rag_prompt(context, query)
 
 
-def generate_llm_response(prompt):
-    """Generate a response using the configured Ollama model."""
+def generate_llm_response(prompt: str) -> dict[str, Any]:
+    """Generate a model response using the configured Ollama model.
+
+    Args:
+        prompt: Prompt sent as the user message to Ollama.
+
+    Returns:
+        The response dictionary returned by Ollama.
+    """
     return ollama.chat(
         model=OLLAMA_MODEL_NAME,
         messages=[
@@ -50,8 +80,15 @@ def generate_llm_response(prompt):
     )
 
 
-def generate_response(query):
-    """Retrieve relevant chunks and generate an attributed RAG response."""
+def generate_response(query: str) -> dict[str, Any]:
+    """Retrieve relevant chunks and generate an attributed RAG response.
+
+    Args:
+        query: User question to answer from the indexed documents.
+
+    Returns:
+        A response dictionary containing the answer, sources, and timing metrics.
+    """
 
     # -----------------------------
     # Retrieval Timing

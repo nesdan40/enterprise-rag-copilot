@@ -1,4 +1,5 @@
 import json
+from typing import Any
 
 from rank_bm25 import BM25Okapi
 
@@ -24,7 +25,19 @@ if chunks:
     tokenized_chunks = [chunk["text"].lower().split() for chunk in chunks]
     bm25 = BM25Okapi(tokenized_chunks)
 
-def bm25_search(query, top_k=BM25_TOP_K):
+def bm25_search(query: str, top_k: int = BM25_TOP_K) -> list[dict[str, Any]]:
+    """Return the highest-scoring BM25 matches for a query.
+
+    Args:
+        query: Search text used to rank indexed chunks.
+        top_k: Maximum number of matches to return.
+
+    Returns:
+        Ranked chunk dictionaries with text, source, chunk number, and score.
+
+    Raises:
+        RuntimeError: If no processed chunks are available for searching.
+    """
 
     if not chunks or bm25 is None:
         raise RuntimeError(

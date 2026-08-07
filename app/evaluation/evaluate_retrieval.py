@@ -6,7 +6,15 @@ from app.retrieval import retriever
 
 logger = get_logger(__name__)
 
-def evaluate():
+def evaluate() -> None:
+    """Evaluate retrieval accuracy and rejection accuracy for configured queries.
+
+    Args:
+        None.
+
+    Returns:
+        None. Evaluation metrics are written to the application logs.
+    """
 
     with open(
         EVALUATION_QUERIES_PATH,

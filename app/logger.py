@@ -9,7 +9,14 @@ LOG_FORMAT = "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
 
 
 def get_logger(name: str) -> logging.Logger:
-    """Return a configured application logger scoped to ``name``."""
+    """Return a configured application logger scoped to a module name.
+
+    Args:
+        name: Name used to create the child logger.
+
+    Returns:
+        A configured logger associated with the supplied name.
+    """
     application_logger = logging.getLogger(APPLICATION_LOGGER_NAME)
 
     if not application_logger.handlers:

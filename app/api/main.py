@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from typing import Any
 
 from app.config import API_TITLE, API_VERSION
 from app.generation.generator import generate_response 
@@ -11,7 +12,15 @@ app = FastAPI(
 
 
 @app.get("/")
-def root():
+def root() -> dict[str, str]:
+    """Return API identification information.
+
+    Args:
+        None.
+
+    Returns:
+        A dictionary containing the API message.
+    """
 
     return {
         "message": "Enterprise RAG Copilot API"
@@ -19,7 +28,15 @@ def root():
 
 
 @app.get("/health")
-def health():
+def health() -> dict[str, str]:
+    """Return the current API health status.
+
+    Args:
+        None.
+
+    Returns:
+        A dictionary containing the health status.
+    """
 
     return {
         "status": "healthy"
@@ -28,8 +45,16 @@ def health():
 
 @app.post("/query", response_model=QueryResponse, response_model_exclude_unset=True)
 def query_documents(
-    request: QueryRequest
-):
+    request: QueryRequest,
+) -> dict[str, Any]:
+    """Generate a document-grounded answer for a query request.
+
+    Args:
+        request: Request model containing the query text.
+
+    Returns:
+        A dictionary containing the query, generated answer, and sources.
+    """
 
     result = generate_response(
         request.query
