@@ -1,6 +1,11 @@
 from qdrant_client import QdrantClient
 
-from app.config import QDRANT_COLLECTION_NAME, QDRANT_HOST, QDRANT_PORT
+from app.config import (
+    QDRANT_COLLECTION_NAME,
+    QDRANT_HOST,
+    QDRANT_PORT,
+    VECTOR_SEARCH_TOP_K,
+)
 from app.logger import get_logger
 
 from app.retrieval.embedder import generate_embedding
@@ -26,7 +31,7 @@ def test_query(query):
     vector_results = client.query_points(
         collection_name=collection_name,
         query=query_embedding.tolist(),
-        limit=10
+        limit=VECTOR_SEARCH_TOP_K
     ).points
 
     logger.info("Original Vector Ranking:")
