@@ -3,6 +3,7 @@ import time
 
 from app.config import MAX_GENERATION_TOKENS, OLLAMA_MODEL_NAME
 from app.logger import get_logger
+from app.prompts.rag_prompt import create_rag_prompt
 from app.retrieval.retriever import retrieve_chunks
 
 logger = get_logger(__name__)
@@ -82,29 +83,7 @@ def generate_response(query):
     # -----------------------------
     # Prompt Creation
     # -----------------------------
-    prompt = f"""
-    You are a document question-answering assistant.
-
-    Answer ONLY using information found in the provided context.
-
-    Do NOT use external knowledge.
-
-    Do NOT make assumptions.
-
-    Keep the answer concise.
-
-    If the answer is not explicitly present in the context, reply exactly:
-
-    "I could not find the answer in the provided documents."
-
-    Context:
-    {context}
-
-    Question:
-    {query}
-
-    Answer:
-    """
+    prompt = create_rag_prompt(context, query)
 
     # -----------------------------
     # Generation Timing
