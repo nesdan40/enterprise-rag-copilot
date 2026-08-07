@@ -250,6 +250,28 @@ def format_duration(duration: float | None) -> str:
     return "Not available" if duration is None else f"{duration:.2f} s"
 
 
+def is_indexing() -> bool:
+    """Return whether this browser session is currently rebuilding the index."""
+
+    return bool(st.session_state.get("is_indexing", False))
+
+
+def render_reindex_feedback() -> None:
+    """Render the most recent completed reindex status for this browser session."""
+
+    indexing_error = st.session_state.get("indexing_error")
+    if isinstance(indexing_error, str):
+        st.error(f"Indexing failed: {indexing_error}")
+
+    index_result = st.session_state.get("index_result")
+    if isinstance(index_result, ReindexResult):
+        st.success("Knowledge base indexed successfully.")
+        documents, chunks, duration = st.columns(3)
+        documents.metric("Indexed documents", index_result.indexed_documents)
+        chunks.metric("Indexed chunks", index_result.indexed_chunks)
+        duration.metric("Indexing duration", format_duration(index_result.elapsed_time))
+
+
 def render_sidebar(settings: ApiSettings) -> None:
     """Render application and service status information."""
 
@@ -277,8 +299,7 @@ def render_result(result: QueryResult) -> None:
     with st.container(border=True):
         st.markdown(result.answer)
 
-    st.subheader("Sources")
-    with st.container(border=True):
+    with st.expander(f"Sources ({len(result.sources)})", expanded=False):
         if result.sources:
             for source in result.sources:
                 st.markdown(f"- `{source}`")
@@ -301,43 +322,70 @@ def render_knowledge_base(settings: ApiSettings) -> None:
         "Upload PDFs first, then explicitly rebuild the index when you are ready."
     )
 
-    uploaded_files = st.file_uploader(
-        "Add PDF documents",
-        type=["pdf"],
-        accept_multiple_files=True,
-        help="Files are stored by the API but are not indexed automatically.",
-    )
-    if st.button("Upload", use_container_width=True):
-        if not uploaded_files:
-            st.warning("Select at least one PDF before uploading.")
-        else:
-            with st.spinner("Uploading PDFs..."):
-                try:
-                    upload_result = upload_documents(settings, uploaded_files)
-                except RuntimeError as error:
-                    st.error(f"Upload failed: {error}")
-                else:
-                    st.success("PDFs uploaded. Indexing has not started.")
-                    st.markdown("Uploaded files:")
-                    for filename in upload_result.filenames:
-                        st.markdown(f"- `{filename}`")
+    indexing_active = is_indexing()
+    upload_column, index_column = st.columns(2)
 
-    st.divider()
-    st.caption("Rebuilding can take several minutes for larger knowledge bases.")
-    if st.button("Index Documents", type="primary", use_container_width=True):
+    with upload_column:
+        with st.container(border=True):
+            st.subheader("Upload PDFs")
+            uploaded_files = st.file_uploader(
+                "Add PDF documents",
+                type=["pdf"],
+                accept_multiple_files=True,
+                help="Files are stored by the API but are not indexed automatically.",
+                disabled=indexing_active,
+            )
+            if st.button(
+                "Upload",
+                use_container_width=True,
+                disabled=indexing_active,
+            ):
+                if not uploaded_files:
+                    st.warning("Select at least one PDF before uploading.")
+                else:
+                    with st.spinner("Uploading PDFs..."):
+                        try:
+                            upload_result = upload_documents(settings, uploaded_files)
+                        except RuntimeError as error:
+                            st.error(f"Upload failed: {error}")
+                        else:
+                            st.success("PDFs uploaded. Indexing has not started.")
+                            st.markdown("Uploaded files:")
+                            for filename in upload_result.filenames:
+                                st.markdown(f"- `{filename}`")
+
+    with index_column:
+        with st.container(border=True):
+            st.subheader("Index documents")
+            st.caption("Rebuilding can take several minutes for larger knowledge bases.")
+            index_requested = st.button(
+                "Index Documents",
+                type="primary",
+                use_container_width=True,
+                disabled=indexing_active,
+            )
+
+    if index_requested:
+        st.session_state.is_indexing = True
+        st.session_state.pop("indexing_error", None)
+        st.session_state.pop("index_result", None)
+        st.rerun()
+
+    if indexing_active:
         progress = st.progress(0, text="Rebuilding the knowledge base...")
         try:
-            index_result = reindex_documents(settings)
+            with st.spinner("Generating chunks, embeddings, and search indexes..."):
+                index_result = reindex_documents(settings)
         except RuntimeError as error:
-            progress.empty()
-            st.error(f"Indexing failed: {error}")
+            st.session_state.indexing_error = str(error)
         else:
+            st.session_state.index_result = index_result
+        finally:
+            st.session_state.is_indexing = False
             progress.progress(100, text="Knowledge base indexing complete.")
-            st.success("Knowledge base indexed successfully.")
-            documents, chunks, duration = st.columns(3)
-            documents.metric("Indexed documents", index_result.indexed_documents)
-            chunks.metric("Indexed chunks", index_result.indexed_chunks)
-            duration.metric("Indexing duration", format_duration(index_result.elapsed_time))
+        st.rerun()
+
+    render_reindex_feedback()
 
 
 def main() -> None:
@@ -358,8 +406,14 @@ def main() -> None:
             "Question",
             placeholder="What would you like to know from the indexed documents?",
             height=110,
+            disabled=is_indexing(),
         )
-        submitted = st.form_submit_button("Ask", type="primary", use_container_width=True)
+        submitted = st.form_submit_button(
+            "Ask",
+            type="primary",
+            use_container_width=True,
+            disabled=is_indexing(),
+        )
 
     if submitted:
         normalized_question = question.strip()
@@ -373,6 +427,8 @@ def main() -> None:
                     )
                 except RuntimeError as error:
                     st.error(str(error))
+                else:
+                    st.success("Answer generated from the indexed documents.")
 
     result = st.session_state.get("query_result")
     if isinstance(result, QueryResult):
