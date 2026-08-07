@@ -19,3 +19,10 @@ class QueryResponse(BaseModel):
     context_time: Optional[float] = None
     generation_time: Optional[float] = None
     context_length: Optional[int] = None
+
+
+class DocumentUploadResponse(BaseModel):
+    """Response returned after PDFs have been stored for later ingestion."""
+
+    uploaded: int
+    files: list[str]
