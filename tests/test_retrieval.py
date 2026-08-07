@@ -1,16 +1,18 @@
 from qdrant_client import QdrantClient
 
+from app.config import QDRANT_COLLECTION_NAME, QDRANT_HOST, QDRANT_PORT
+
 from app.retrieval.embedder import generate_embedding
 from app.retrieval.reranker import rerank_results
 from app.retrieval.retriever import retrieve_chunks
 
 
 client = QdrantClient(
-    host="localhost",
-    port=6333
+    host=QDRANT_HOST,
+    port=QDRANT_PORT
 )
 
-collection_name = "document_chunks"
+collection_name = QDRANT_COLLECTION_NAME
 
 
 def test_query(query):

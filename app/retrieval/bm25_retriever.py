@@ -1,10 +1,11 @@
 import json
-from pathlib import Path
 
 from rank_bm25 import BM25Okapi
 
-# Locate chunks.json relative to the repository root (two levels up from this file)
-CHUNKS_PATH = Path(__file__).resolve().parents[2] / "data" / "processed" / "chunks.json"
+from app.config import BM25_TOP_K, PROCESSED_CHUNKS_PATH
+
+
+CHUNKS_PATH = PROCESSED_CHUNKS_PATH
 
 # Load chunks if the file exists and is non-empty; otherwise keep an empty list
 chunks = []
@@ -21,7 +22,7 @@ if chunks:
     tokenized_chunks = [chunk["text"].lower().split() for chunk in chunks]
     bm25 = BM25Okapi(tokenized_chunks)
 
-def bm25_search(query, top_k=10):
+def bm25_search(query, top_k=BM25_TOP_K):
 
     if not chunks or bm25 is None:
         raise RuntimeError(

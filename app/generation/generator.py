@@ -1,6 +1,7 @@
 import ollama
 import time
 
+from app.config import MAX_GENERATION_TOKENS, OLLAMA_MODEL_NAME
 from app.retrieval.retriever import retrieve_chunks
 
 
@@ -117,7 +118,7 @@ def generate_response(query):
     generation_start = time.time()
 
     response = ollama.chat(
-        model="qwen2.5:3b",
+        model=OLLAMA_MODEL_NAME,
         messages=[
             {
                 "role": "user",
@@ -125,7 +126,7 @@ def generate_response(query):
             }
         ],
         options={
-            "num_predict": 120
+            "num_predict": MAX_GENERATION_TOKENS
         }
 
     )

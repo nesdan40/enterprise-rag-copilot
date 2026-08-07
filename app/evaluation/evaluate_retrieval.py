@@ -1,12 +1,13 @@
 import json
 
+from app.config import EVALUATION_QUERIES_PATH
 from app.retrieval import retriever
 
 
 def evaluate():
 
     with open(
-        "data/evaluation/test_queries.json",
+        EVALUATION_QUERIES_PATH,
         "r",
         encoding="utf-8"
     ) as f:

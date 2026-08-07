@@ -9,6 +9,14 @@ from qdrant_client.models import (
     PointStruct
 )
 
+from app.config import (
+    PROCESSED_CHUNKS_PATH,
+    QDRANT_COLLECTION_NAME,
+    QDRANT_HOST,
+    QDRANT_PORT,
+    RAW_DATA_DIRECTORY,
+    VECTOR_SIZE,
+)
 from app.ingestion.pdf_loader import extract_text_from_pdf
 from app.ingestion.chunker import chunk_text
 from app.retrieval.embedder import generate_embedding
@@ -18,11 +26,11 @@ from app.retrieval.embedder import generate_embedding
 # Qdrant Configuration
 # -----------------------------
 client = QdrantClient(
-    host="localhost",
-    port=6333
+    host=QDRANT_HOST,
+    port=QDRANT_PORT
 )
 
-collection_name = "document_chunks"
+collection_name = QDRANT_COLLECTION_NAME
 
 all_chunks = []
 
@@ -35,7 +43,7 @@ if  client.collection_exists(collection_name):
 client.create_collection(
     collection_name=collection_name,
     vectors_config=VectorParams(
-        size=384,
+        size=VECTOR_SIZE,
         distance=Distance.COSINE
     )
 )
@@ -104,7 +112,7 @@ def ingest_pdf(pdf_path: Path):
 # -----------------------------
 if __name__ == "__main__":
 
-    pdf_directory = Path("data/raw")
+    pdf_directory = RAW_DATA_DIRECTORY
 
     pdf_files = list(pdf_directory.glob("*.pdf"))
 
@@ -130,7 +138,7 @@ if __name__ == "__main__":
     print(f"{'=' * 60}")
     
     with open(
-        "data/processed/chunks.json",
+        PROCESSED_CHUNKS_PATH,
         "w",
         encoding="utf-8"
     ) as f:

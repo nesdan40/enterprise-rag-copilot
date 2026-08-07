@@ -1,11 +1,12 @@
 from fastapi import FastAPI
 
+from app.config import API_TITLE, API_VERSION
 from app.generation.generator import generate_response 
 from app.api.schemas import QueryRequest
 
 app = FastAPI(
-    title="Enterprise RAG Copilot",
-    version="1.0.0"
+    title=API_TITLE,
+    version=API_VERSION
 )
 
 

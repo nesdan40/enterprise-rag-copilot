@@ -2,6 +2,13 @@ from collections import defaultdict
 
 from qdrant_client import QdrantClient
 
+from app.config import (
+    QDRANT_COLLECTION_NAME,
+    QDRANT_HOST,
+    QDRANT_PORT,
+    RRF_K,
+    VECTOR_SEARCH_TOP_K,
+)
 from app.retrieval.embedder import generate_embedding
 from app.retrieval.bm25_retriever import bm25_search
 
@@ -11,17 +18,17 @@ from app.retrieval.reranker import rerank_results
 # Qdrant Configuration
 # -----------------------------
 client = QdrantClient(
-    host="localhost",
-    port=6333
+    host=QDRANT_HOST,
+    port=QDRANT_PORT
 )
 
-collection_name = "document_chunks"
+collection_name = QDRANT_COLLECTION_NAME
 
 
 # -----------------------------
 # Vector Search
 # -----------------------------
-def vector_search(query, top_k=10):
+def vector_search(query, top_k=VECTOR_SEARCH_TOP_K):
 
     query_embedding = generate_embedding(query)
 
@@ -40,7 +47,7 @@ def vector_search(query, top_k=10):
 def reciprocal_rank_fusion(
     vector_results,
     bm25_results,
-    k=60
+    k=RRF_K
 ):
 
     fused_scores = defaultdict(float)

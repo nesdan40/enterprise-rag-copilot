@@ -2,9 +2,10 @@ import time
 
 from sentence_transformers import CrossEncoder
 
+from app.config import RERANKER_MODEL_NAME
 
 reranker = CrossEncoder(
-    "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    RERANKER_MODEL_NAME
 )
 
 

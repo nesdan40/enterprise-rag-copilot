@@ -1,6 +1,9 @@
 from sentence_transformers import SentenceTransformer
 
-model = SentenceTransformer("BAAI/bge-small-en-v1.5")
+from app.config import EMBEDDING_MODEL_NAME
+
+
+model = SentenceTransformer(EMBEDDING_MODEL_NAME)
 
 
 def generate_embedding(text):

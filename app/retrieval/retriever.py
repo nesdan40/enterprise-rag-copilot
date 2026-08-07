@@ -1,7 +1,8 @@
+from app.config import RETRIEVAL_THRESHOLD, RETRIEVAL_TOP_K
 from app.retrieval.hybrid_retriever import get_hybrid_candidates
 from app.retrieval.reranker import rerank_results
 
-THRESHOLD = 0.0
+THRESHOLD = RETRIEVAL_THRESHOLD
 
 # Global variable for evaluation/debugging
 last_best_score = None
@@ -9,7 +10,7 @@ last_best_score = None
 
 def retrieve_chunks(
     query,
-    top_k=3
+    top_k=RETRIEVAL_TOP_K
 ):
     global last_best_score
 
