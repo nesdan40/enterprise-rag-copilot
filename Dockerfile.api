@@ -13,7 +13,8 @@ WORKDIR /app
 # Copy only requirements first (improves Docker layer caching)
 COPY requirements/ ./requirements/
 
-RUN pip install --no-cache-dir -r requirements/api.txt
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --no-cache-dir -r requirements/api.txt
 
 # Copy the rest of the project
 COPY . .

@@ -11,7 +11,8 @@ WORKDIR /app
 # Install Dependencies
 COPY requirements/ ./requirements/
 
-RUN pip install --no-cache-dir -r requirements/streamlit.txt
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --no-cache-dir -r requirements/streamlit.txt
 
 # Copy Application
 COPY . .
