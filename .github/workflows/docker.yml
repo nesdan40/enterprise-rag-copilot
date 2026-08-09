@@ -4,11 +4,22 @@ on:
   push:
     branches:
       - main
-      - '**'
+      - 'rc1/**'
+      - 'rc2/**'
+    paths-ignore:
+      - 'README.md'
+      - 'SETUP.md'
+      - 'docs/**'
+      - '.github/workflows/docker.yml'
 
   pull_request:
     branches:
       - main
+    paths-ignore:
+      - 'README.md'
+      - 'SETUP.md'
+      - 'docs/**'
+      - '.github/workflows/docker.yml'
 
 jobs:
   docker:
