@@ -48,14 +48,14 @@ jobs:
       # Smoke test API image
       - name: Test API image
         run: |
-          docker run --rm rag-copilot:api-${{ github.sha }} \
-            python -c "import fastapi; import qdrant_client; print('API image smoke test passed')"
+          docker run --rm --entrypoint python rag-copilot:api-${{ github.sha }} \
+            -c "import fastapi; import qdrant_client; print('API image smoke test passed')"
 
       # Smoke test Streamlit image
       - name: Test Streamlit image
         run: |
-          docker run --rm rag-copilot:ui-${{ github.sha }} \
-            python -c "import streamlit; import httpx; print('Streamlit image smoke test passed')"
+          docker run --rm --entrypoint python rag-copilot:ui-${{ github.sha }} \
+            -c "import streamlit; import httpx; print('Streamlit image smoke test passed')"
 
       # Docker Hub login
       # Only happens for pushes to main
