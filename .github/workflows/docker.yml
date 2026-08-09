@@ -3,22 +3,24 @@ name: Docker CI/CD
 on:
   push:
     branches:
-      - main
-      - 'rc1/**'
-      - 'rc2/**'
-    paths-ignore:
-      - 'README.md'
-      - 'SETUP.md'
-      - 'docs/**'
+      - '**'
+    paths:
+      - 'app/**'
+      - 'requirements/**'
+      - 'Dockerfile.api'
+      - 'Dockerfile.streamlit'
+      - 'docker-compose.yml'
       - '.github/workflows/docker.yml'
 
   pull_request:
     branches:
       - main
-    paths-ignore:
-      - 'README.md'
-      - 'SETUP.md'
-      - 'docs/**'
+    paths:
+      - 'app/**'
+      - 'requirements/**'
+      - 'Dockerfile.api'
+      - 'Dockerfile.streamlit'
+      - 'docker-compose.yml'
       - '.github/workflows/docker.yml'
 
 jobs:
