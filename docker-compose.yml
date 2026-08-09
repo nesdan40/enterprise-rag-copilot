@@ -6,6 +6,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.api
+    image: nesdan40/rag-copilot:api
 
     container_name: rag-api
 
@@ -31,6 +32,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.streamlit
+    image: nesdan40/rag-copilot:ui
 
     container_name: rag-ui
 
