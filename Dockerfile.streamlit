@@ -12,7 +12,7 @@ WORKDIR /app
 COPY requirements/ ./requirements/
 
 RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install --no-cache-dir -r requirements/streamlit.txt
+    pip install -r requirements/streamlit.txt
 
 # Copy Application
 COPY . .
